@@ -126,7 +126,23 @@
   function bookName(b) { return BOOKS[b - 1].n; }
   function verseText(b, c, v) { var ch = BOOKS[b - 1].c[c - 1]; return ch ? ch[v - 1] : null; }
   function chapterLen(b, c) { var ch = BOOKS[b - 1].c[c - 1]; return ch ? ch.length : 0; }
-  function link(b, c) { var bk = BOOKS[b - 1]; return "https://" + bk.s + ".ralphennis.com/#" + bk.h + "-" + c; }
+  // Link to the chapter in its Visual book, with a text fragment (#...:~:text=) so the browser scrolls
+  // straight to the passage and marks it. Browsers without text fragments simply open the chapter.
+  function enc(s) { return encodeURIComponent(s).replace(/-/g, "%2D"); }
+  function words5(seg, fromEnd) { var w = seg.split(" "); return (fromEnd ? w.slice(Math.max(0, w.length - 5)) : w.slice(0, 5)).join(" "); }
+  function fragment(p) {
+    if (!p || !p.v) return "";
+    var first = verseText(p.b, p.c, p.v);
+    if (!first) return "";
+    var fseg = first.split("\n")[0], fw = fseg.split(" ").length;
+    var last = p.c2 === p.c ? verseText(p.b, p.c, p.v2) : null;   // a passage that runs into the next chapter: mark its start only
+    if (!last) return ":~:text=" + enc(fw <= 12 ? fseg : words5(fseg));
+    var lseg = last.split("\n").pop();
+    var oneSeg = p.v2 === p.v && first.indexOf("\n") < 0;
+    if (oneSeg && fw <= 10) return ":~:text=" + enc(fseg);
+    return ":~:text=" + enc(words5(fseg)) + "," + enc(words5(lseg, true));
+  }
+  function link(b, c, p) { var bk = BOOKS[b - 1]; return "https://" + bk.s + ".ralphennis.com/#" + bk.h + "-" + c + fragment(p); }
   // passage code: "b.c" whole chapter, "b.c.v", "b.c.v-w", "b.c.v-c2.w"
   function parse(code) {
     var m = /^(\d+)\.(\d+)(?:\.(\d+)(?:-(?:(\d+)\.)?(\d+))?)?$/.exec(code);
@@ -156,7 +172,7 @@
     var t = verseText(b, c, v);
     if (t == null) return "";
     var r = b + "." + c + "." + v, h = HL[r];
-    var body = esc(t);
+    var body = esc(t.replace(/\n/g, " "));
     if (markRe) body = body.replace(markRe, function (w) { return "<mark>" + w + "</mark>"; });
     var label = withChapter ? c + ":" + v : v;
     return '<span class="ts-v' + (h ? " hl-" + h : "") + '" data-r="' + r + '" tabindex="0" role="button" aria-pressed="' + (h ? "true" : "false") + '">' +
@@ -169,11 +185,11 @@
       shown = vs.slice(0, SHOW);
       var bk = BOOKS[p.b - 1];
       more = '<span class="ts-more">\u2026 ' + (vs.length - SHOW) + " more verses. " +
-        '<a href="' + link(p.b, p.c) + '" target="_blank" rel="noopener">Read all of ' + esc(refLabel(p)) + " in Visual " + esc(bk.n) + "</a></span>";
+        '<a href="' + link(p.b, p.c, p) + '" target="_blank" rel="noopener">Read all of ' + esc(refLabel(p)) + " in Visual " + esc(bk.n) + "</a></span>";
     }
     var text = shown.map(function (cv) { return verseHTML(p.b, cv[0], cv[1], cross && p.v); }).join("");
     if (!text) return "";
-    return '<article class="ts-p"><a class="ts-ref" href="' + link(p.b, p.c) + '" target="_blank" rel="noopener">' +
+    return '<article class="ts-p"><a class="ts-ref" href="' + link(p.b, p.c, p) + '" target="_blank" rel="noopener">' +
       esc(refLabel(p)) + ' <small>Open in Visual ' + esc(bookName(p.b)) + " \u2197</small></a>" +
       '<p class="ts-text">' + text + more + "</p></article>";
   }
@@ -251,7 +267,7 @@
       bk.c.forEach(function (ch, ci) {
         ch.forEach(function (t, vi) {
           if (t == null) return;
-          var low = t.toLowerCase();
+          var low = t.toLowerCase().replace(/\n/g, " ");
           for (var i = 0; i < tests.length; i++) if (!tests[i].test(low)) return;
           for (var j = 0; j < phrases.length; j++) if (low.indexOf(phrases[j]) < 0) return;
           res.push((bi + 1) + "." + (ci + 1) + "." + (vi + 1));
