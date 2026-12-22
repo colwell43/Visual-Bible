@@ -1,4 +1,4 @@
-/* Visual Bible Project: search the Bible by topic or by words.
+/* Visual Bible Project: search the Bible by topic, by words, or by verse or passage (such as Mark 3:3-6).
    Loaded by the Visual Bible page; draws itself into <div id="topic-search">.
    Topics: Nave's Topical Bible (public domain), from Bible Data by Brady Stephenson (CC BY 4.0).
    Scripture: World English Bible (public domain). */
@@ -11,6 +11,7 @@
   var PER_PAGE = 40;
   var LONG = 10;       // passages longer than this show their first SHOW verses
   var SHOW = 8;
+  var FULL = 200;      // a looked-up passage shows up to this many verses
 
   // ---------- styles ----------
   var css = [
@@ -59,6 +60,7 @@
     ".ts-more{display:block;margin-top:4px;font-size:15px;font-family:var(--display,sans-serif);color:var(--muted,#5a646a)}",
     ".ts-more a{color:var(--teal,#0f6b70)}",
     ".ts mark{background:none;color:inherit;font-weight:700}",
+    ".ts-intro b{color:var(--ink,#15191c);font-weight:600}",
     ".ts-pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:20px 0 4px}",
     ".ts-pager .ts-btn{min-width:42px}",
     ".ts-pager .now{background:var(--teal,#0f6b70);border-color:var(--teal,#0f6b70);color:#fff}",
@@ -72,16 +74,18 @@
   // ---------- markup ----------
   host.innerHTML =
     '<section class="ts" id="topic-search-panel" aria-labelledby="ts-h">' +
-    '<h2 id="ts-h">Search the Bible by topic</h2>' +
-    '<p class="ts-intro">Type a topic such as forgiveness, prayer, fear or hope, or switch to Words to find verses that use certain words. ' +
+    '<h2 id="ts-h">Search the Bible</h2>' +
+    '<p class="ts-intro">Search by <b>topic</b>, such as forgiveness, prayer, fear or hope; by <b>words</b>, such as living water; ' +
+    'or by <b>verse or passage</b>, such as Mark 3:3-6, John 3:16 or Psalm 23. ' +
     'Results show up to 40 passages a page. Tap any verse to highlight it.</p>' +
     '<form class="ts-form" role="search" novalidate>' +
     '<div class="ts-field"><input type="search" id="ts-q" role="combobox" aria-expanded="false" autocomplete="off" spellcheck="false" ' +
-    'aria-label="Topic or words to search for" aria-autocomplete="list" aria-controls="ts-sugg" placeholder="Search a topic, e.g. forgiveness">' +
+    'aria-label="Topic, words, or verse to search for" aria-autocomplete="list" aria-controls="ts-sugg" placeholder="Search a topic, e.g. forgiveness">' +
     '<ul class="ts-sugg" id="ts-sugg" role="listbox" hidden></ul></div>' +
     '<div class="ts-mode" role="group" aria-label="Search by">' +
     '<button type="button" data-mode="topic" aria-pressed="true">Topics</button>' +
-    '<button type="button" data-mode="words" aria-pressed="false">Words</button></div>' +
+    '<button type="button" data-mode="words" aria-pressed="false">Words</button>' +
+    '<button type="button" data-mode="verses" aria-pressed="false">Verses</button></div>' +
     '<button type="submit" class="ts-go">Search</button></form>' +
     '<div class="ts-out" id="ts-out" aria-live="polite"></div></section>';
 
@@ -143,8 +147,10 @@
     return ":~:text=" + enc(words5(fseg)) + "," + enc(words5(lseg, true));
   }
   function link(b, c, p) { var bk = BOOKS[b - 1]; return "https://" + bk.s + ".ralphennis.com/#" + bk.h + "-" + c + fragment(p); }
-  // passage code: "b.c" whole chapter, "b.c.v", "b.c.v-w", "b.c.v-c2.w"
+  // passage code: "b.c" whole chapter, "b.c-c2" whole chapters, "b.c.v", "b.c.v-w", "b.c.v-c2.w"
   function parse(code) {
+    var w = /^(\d+)\.(\d+)-(\d+)$/.exec(code);
+    if (w) return { b: +w[1], c: +w[2], v: 0, c2: +w[3], v2: 0 };
     var m = /^(\d+)\.(\d+)(?:\.(\d+)(?:-(?:(\d+)\.)?(\d+))?)?$/.exec(code);
     if (!m) return null;
     var b = +m[1], c = +m[2];
@@ -154,13 +160,16 @@
   }
   function refLabel(p) {
     var n = bookName(p.b);
-    if (!p.v) return n + " " + p.c;
+    if (!p.v) return n + " " + p.c + (p.c2 !== p.c ? "\u2013" + p.c2 : "");
     if (p.c2 !== p.c) return n + " " + p.c + ":" + p.v + "\u2013" + p.c2 + ":" + p.v2;
     return n + " " + p.c + ":" + p.v + (p.v2 !== p.v ? "\u2013" + p.v2 : "");
   }
   function versesOf(p) {           // list of [c, v] in the passage
     var list = [], c, v, last;
-    if (!p.v) { last = chapterLen(p.b, p.c); for (v = 1; v <= last; v++) list.push([p.c, v]); return list; }
+    if (!p.v) {
+      for (c = p.c; c <= p.c2; c++) { last = chapterLen(p.b, c); for (v = 1; v <= last; v++) list.push([c, v]); }
+      return list;
+    }
     for (c = p.c; c <= p.c2; c++) {
       last = c === p.c2 ? p.v2 : chapterLen(p.b, c);
       for (v = c === p.c ? p.v : 1; v <= last; v++) list.push([c, v]);
@@ -178,16 +187,17 @@
     return '<span class="ts-v' + (h ? " hl-" + h : "") + '" data-r="' + r + '" tabindex="0" role="button" aria-pressed="' + (h ? "true" : "false") + '">' +
       "<sup>" + label + "</sup>" + body + "</span> ";
   }
-  function passageHTML(p) {
+  function passageHTML(p, full) {
     var vs = versesOf(p), shown = vs, more = "";
-    var cross = p.c2 !== p.c || !p.v;
-    if (vs.length > LONG) {
-      shown = vs.slice(0, SHOW);
+    var cross = p.c2 !== p.c;
+    var longest = full ? FULL : LONG, show = full ? FULL : SHOW;
+    if (vs.length > longest) {
+      shown = vs.slice(0, show);
       var bk = BOOKS[p.b - 1];
-      more = '<span class="ts-more">\u2026 ' + (vs.length - SHOW) + " more verses. " +
+      more = '<span class="ts-more">\u2026 ' + (vs.length - show) + " more verses. " +
         '<a href="' + link(p.b, p.c, p) + '" target="_blank" rel="noopener">Read all of ' + esc(refLabel(p)) + " in Visual " + esc(bk.n) + "</a></span>";
     }
-    var text = shown.map(function (cv) { return verseHTML(p.b, cv[0], cv[1], cross && p.v); }).join("");
+    var text = shown.map(function (cv) { return verseHTML(p.b, cv[0], cv[1], cross); }).join("");
     if (!text) return "";
     return '<article class="ts-p"><a class="ts-ref" href="' + link(p.b, p.c, p) + '" target="_blank" rel="noopener">' +
       esc(refLabel(p)) + ' <small>Open in Visual ' + esc(bookName(p.b)) + " \u2197</small></a>" +
@@ -277,6 +287,106 @@
     return { list: res, terms: terms, phrases: phrases };
   }
 
+  // ---------- verse and passage look-up (e.g. Mark 3:3-6; Ps 23; 1 Cor 13:4-7; Gen 1:1-2:3; Rom 8:28, 38-39) ----------
+  function norm(s) { return s.toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  var ALIAS = {};   // short forms that are not simply the start of a book's name
+  [["Genesis", "gn"], ["Exodus", "exo exod"], ["Leviticus", "lv"], ["Numbers", "nm nb"], ["Deuteronomy", "dt"],
+   ["Joshua", "jsh"], ["Judges", "jdg jg jdgs"], ["Ruth", "rth"], ["1 Samuel", "1sm"], ["2 Samuel", "2sm"],
+   ["1 Kings", "1kgs"], ["2 Kings", "2kgs"], ["1 Chronicles", "1chr"], ["2 Chronicles", "2chr"],
+   ["Ezra", "ezr"], ["Nehemiah", "neh"], ["Esther", "esth est"], ["Job", "jb"],
+   ["Psalms", "ps psa pss psm pslm psalm"], ["Proverbs", "prv"], ["Ecclesiastes", "eccl ecc qoh qoheleth"],
+   ["Song of Solomon", "song songs songofsongs sos ss canticles cant"], ["Isaiah", "is isa"], ["Jeremiah", "jer jr"],
+   ["Lamentations", "lam"], ["Ezekiel", "ezek eze ezk"], ["Daniel", "dan dn"], ["Hosea", "hos"], ["Joel", "jl"],
+   ["Amos", "am"], ["Obadiah", "ob obad"], ["Jonah", "jon jnh"], ["Micah", "mic"], ["Nahum", "nah"], ["Habakkuk", "hab hb"],
+   ["Zephaniah", "zeph zep zp"], ["Haggai", "hag hg"], ["Zechariah", "zech zec zc"], ["Malachi", "mal ml"],
+   ["Matthew", "mt matt mat"], ["Mark", "mk mrk mr mar"], ["Luke", "lk luk"], ["John", "jn jhn joh"], ["Acts", "ac act"],
+   ["Romans", "rom rm ro"], ["1 Corinthians", "1cor 1co"], ["2 Corinthians", "2cor 2co"], ["Galatians", "gal"],
+   ["Ephesians", "eph ephes"], ["Philippians", "phil php pp"], ["Colossians", "col"], ["1 Thessalonians", "1thess 1thes 1th"],
+   ["2 Thessalonians", "2thess 2thes 2th"], ["1 Timothy", "1tim 1ti"], ["2 Timothy", "2tim 2ti"], ["Titus", "tit"],
+   ["Philemon", "philem phm phlm"], ["Hebrews", "heb"], ["James", "jas jm"], ["1 Peter", "1pet 1pe 1pt"], ["2 Peter", "2pet 2pe 2pt"],
+   ["1 John", "1jn 1jo 1joh 1jhn"], ["2 John", "2jn 2jo 2joh 2jhn"], ["3 John", "3jn 3jo 3joh 3jhn"], ["Jude", "jud jude"],
+   ["Revelation", "rev re rv revelations apocalypse"]].forEach(function (a) { a[1].split(" ").forEach(function (k) { ALIAS[k] = a[0]; }); });
+  var ONE_CHAPTER = { "Obadiah": 1, "Philemon": 1, "2 John": 1, "3 John": 1, "Jude": 1 };
+  function findBook(raw) {               // book number (1-66), or 0
+    var s = raw.trim().replace(/^(first|1st|iii|ii|i|second|2nd|third|3rd)\s+/i, function (m, w) {
+      w = w.toLowerCase();
+      return (/^(i|first|1st)$/.test(w) ? "1" : /^(ii|second|2nd)$/.test(w) ? "2" : "3") + " ";
+    });
+    var key = norm(s);
+    if (!key || !/[a-z]/.test(key)) return 0;
+    var i, hit = 0, n = 0;
+    if (ALIAS[key]) { for (i = 0; i < BOOKS.length; i++) if (BOOKS[i].n === ALIAS[key]) return i + 1; }
+    for (i = 0; i < BOOKS.length; i++) {
+      var full = norm(BOOKS[i].n);
+      if (full === key) return i + 1;
+      if (key.replace(/^\d/, "").length >= 2 && full.indexOf(key) === 0) { hit = i + 1; n++; }
+    }
+    return n === 1 ? hit : 0;
+  }
+  function looksLikeRef(q) { return /^\s*(?:[123]\s*)?[a-z][a-z.\s]*\d/i.test(q); }
+  // Reads one or more references. Returns null if q has no book name in it; otherwise
+  // { codes:[...], errors:[...] } where errors are sentences to show the reader.
+  function parseRefs(q) {
+    var text = q.replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\s+(?:to|through|thru)\s+/gi, "-").replace(/\s*-\s*/g, "-").trim();
+    var segs = text.split(/\s*;\s*/), codes = [], errors = [], b = 0, any = false;
+    for (var si = 0; si < segs.length; si++) {
+      var seg = segs[si];
+      if (!seg) continue;
+      var m = /^((?:[123]\s*)?[a-z][a-z.\s]*?)?\s*(\d[\d\s:.,\-]*)?$/i.exec(seg);
+      if (!m) { if (!any) return null; errors.push("\u201c" + esc(seg) + "\u201d is not a verse or passage."); continue; }
+      if (m[1]) {
+        b = findBook(m[1]);
+        if (!b) {
+          if (!any) return { codes: [], errors: ["There is no book of the Bible called \u201c" + esc(m[1].trim()) + ".\u201d Try a passage such as Mark 3:3-6."], noBook: true };
+          errors.push("There is no book of the Bible called \u201c" + esc(m[1].trim()) + ".\u201d"); continue;
+        }
+      } else if (!b) return null;
+      any = true;
+      var bk = BOOKS[b - 1], nch = bk.c.length, single = !!ONE_CHAPTER[bk.n];
+      if (!m[2]) {
+        if (single) { codes.push(b + ".1"); continue; }
+        errors.push("Add a chapter to " + esc(bk.n) + ", for example " + esc(bk.n) + " 1, or a verse such as " + esc(bk.n) + " 1:1.");
+        continue;
+      }
+      var items = m[2].replace(/\s+/g, "").replace(/\./g, ":").split(","), curC = 0;
+      for (var ii = 0; ii < items.length; ii++) {
+        var it = items[ii], c, v, c2, v2, r;
+        if (!it) continue;
+        if ((r = /^(\d+):(\d+)-(\d+):(\d+)$/.exec(it))) { c = +r[1]; v = +r[2]; c2 = +r[3]; v2 = +r[4]; }
+        else if ((r = /^(\d+):(\d+)(?:-(\d+))?$/.exec(it))) { c = +r[1]; v = +r[2]; c2 = c; v2 = r[3] ? +r[3] : v; }
+        else if ((r = /^(\d+)(?:-(\d+))?$/.exec(it))) {
+          if (single && !curC && it === "1" && items.length === 1) { codes.push(b + ".1"); continue; }   // "Jude 1" means the whole book
+          if (curC || single) { c = c2 = curC || 1; v = +r[1]; v2 = r[2] ? +r[2] : v; }
+          else {                                  // whole chapters
+            c = +r[1]; c2 = r[2] ? +r[2] : c;
+            if (c < 1 || c > nch) { errors.push(esc(bk.n) + " has " + nch + (nch === 1 ? " chapter." : " chapters.")); continue; }
+            if (c2 < c || c2 > nch) { errors.push(esc(bk.n) + " has " + nch + " chapters, so " + esc(bk.n) + " " + c + "\u2013" + c2 + " can\u2019t be shown."); continue; }
+            codes.push(b + "." + c + (c2 !== c ? "-" + c2 : "")); curC = 0; continue;
+          }
+        } else { errors.push("\u201c" + esc(it) + "\u201d is not a verse or passage."); continue; }
+        if (c < 1 || c > nch) { errors.push(esc(bk.n) + " has " + nch + (nch === 1 ? " chapter." : " chapters.")); continue; }
+        if (c2 > nch) { errors.push(esc(bk.n) + " has " + nch + " chapters."); continue; }
+        if (c2 < c) { errors.push(esc(bk.n) + " " + esc(it.replace("-", "\u2013")) + " runs backwards."); continue; }
+        var len = chapterLen(b, c), len2 = chapterLen(b, c2);
+        if (v < 1 || v > len) { errors.push(esc(bk.n) + " " + c + " has " + len + " verses."); continue; }
+        if (v2 > len2) v2 = len2;                 // e.g. Mark 3:3-99 shows to the end of the chapter
+        if (c2 === c && v2 < v) { errors.push(esc(bk.n) + " " + c + ":" + v + "\u2013" + v2 + " runs backwards."); continue; }
+        codes.push(b + "." + c + "." + v + (c2 !== c ? "-" + c2 + "." + v2 : v2 !== v ? "-" + v2 : ""));
+        curC = c2;
+      }
+    }
+    return any ? { codes: codes, errors: errors } : null;
+  }
+  function runRef(q, r) {
+    setMark(null);
+    var labels = r.codes.map(function (c) { return refLabel(parse(c)); });
+    var note = r.errors.join(" ");
+    if (!r.codes.length && !note) note = "Type a verse or passage such as Mark 3:3-6, or switch to Topics or Words.";
+    cur = { kind: "ref", title: labels.length ? labels.join("; ") : q, groups: null,
+      flat: r.codes.map(function (c) { return { g: 0, code: c }; }), related: [], note: note, page: 1 };
+    render();
+  }
+
   // ---------- state + render ----------
   var cur = null, timer = null;   // { kind, title, groups:[[label,[codes]]], flat:[{g,code}], related:[], note, page }
   function setMark(terms, phrases) {
@@ -317,7 +427,7 @@
         if (label) h += '<h4 class="ts-grp">' + esc(label) + "</h4>";
       }
       var p = parse(it.code);
-      if (p) h += passageHTML(p);
+      if (p) h += passageHTML(p, cur.kind === "ref");
     });
     if (pages > 1) h += pager(pages);
     h += '<p class="ts-credit">' + (cur.kind === "topic" ? "Topics from Nave\u2019s Topical Bible (public domain), via Bible Data by Brady Stephenson (CC BY 4.0). " : "") +
@@ -373,11 +483,23 @@
     hideSugg();
     if (!q) { input.focus(); return; }
     msg("Searching\u2026 The first search loads the Bible text, which can take a few seconds.");
-    var need = mode === "topic" ? Promise.all([loadWeb(), loadTopics()]) : loadWeb();
+    var asRef = mode === "verses" || looksLikeRef(q);
+    var need = mode === "topic" && !asRef ? Promise.all([loadWeb(), loadTopics()]) : loadWeb();
     need.then(function () {
-      if (mode === "topic") runTopic(q, fromChip); else runWords(q);
+      if (asRef) {
+        var r = parseRefs(q);
+        // In Topics or Words, something that only looks like a reference (an unknown book name) is searched as usual.
+        if (r && r.noBook && !/\d/.test(q)) r = null;      // a plain word such as forgiveness, not a book name
+        if (r && (mode === "verses" || !r.noBook)) { runRef(q, r); if (fromChip) top(); return; }
+        if (mode === "verses") {
+          runRef(q, { codes: [], errors: ["\u201c" + esc(q) + "\u201d is not a verse or passage. Type one such as Mark 3:3-6 or Psalm 23, or switch to Topics or Words."] });
+          return;
+        }
+      }
+      if (mode === "topic") return loadTopics().then(function () { runTopic(q, fromChip); if (fromChip) top(); });
+      runWords(q);
       if (fromChip) top();
-    }, function () {
+    }).then(null, function () {
       msg("The search could not load. Please check your internet connection and try again.");
       webP = topicsP = null;
     });
@@ -387,7 +509,7 @@
   var sel = -1;
   function hideSugg() { sugg.hidden = true; sugg.innerHTML = ""; sel = -1; input.setAttribute("aria-expanded", "false"); }
   function showSugg() {
-    if (mode !== "topic" || !NAMES || document.activeElement !== input || input.value.trim() === lastQ) { hideSugg(); return; }
+    if (mode !== "topic" || !NAMES || document.activeElement !== input || input.value.trim() === lastQ || looksLikeRef(input.value)) { hideSugg(); return; }
     var list = suggestions(input.value);
     if (!list.length) { hideSugg(); return; }
     sugg.innerHTML = list.map(function (t, i) {
@@ -421,7 +543,7 @@
     b.addEventListener("click", function () {
       mode = b.getAttribute("data-mode");
       modeBtns.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-      input.placeholder = mode === "topic" ? "Search a topic, e.g. forgiveness" : "Search words, e.g. living water";
+      input.placeholder = mode === "topic" ? "Search a topic, e.g. forgiveness" : mode === "words" ? "Search words, e.g. living water" : "Look up a passage, e.g. Mark 3:3-6";
       hideSugg();
       if (input.value.trim()) search(input.value);
     });
