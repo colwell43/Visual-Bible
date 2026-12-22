@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bible Charts · Visual Bible Project</title>
-<meta name="description" content="Old Testament and New Testament charts: every book of the Bible with its key verse and theme, set on a timeline.">
+<meta name="description" content="An overview of the Bible, with Old Testament and New Testament charts: every book of the Bible with its key verse and theme, set on a timeline.">
 <meta name="theme-color" content="#0F6B70">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -66,10 +66,50 @@
   .tip { margin: 6px 0 0; font-size: 15px; color: var(--muted); }
   @media (min-width: 761px) { .tip { display: none; } }
 
+  .ov { max-width: 860px; margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: clamp(18px, 4vw, 40px); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 18px rgba(0,0,0,.06); }
+  .ov h3 { font-family: var(--display); font-weight: 700; font-size: 21px; line-height: 1.25; margin: 30px 0 8px; }
+  .ov h3:first-child { margin-top: 0; }
+  .ov p { margin: 0 0 12px; }
+  .ov ul, .ov ol { margin: 0 0 12px; padding-left: 1.4em; }
+  .ov li { margin: 0 0 8px; }
+  .ov .note { font-size: 16px; color: var(--muted); }
+  .ov-table { width: 100%; border-collapse: collapse; margin: 14px 0 10px; font-size: 16px; line-height: 1.4; }
+  .ov-table th, .ov-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .ov-table thead th { font-family: var(--display); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--line); }
+  .ov-table .tg th { font-family: var(--display); font-size: 14px; font-weight: 700; color: var(--teal); background: var(--panel); padding-top: 7px; padding-bottom: 7px; }
+  .ov-table td:first-child { font-family: var(--display); font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .ov-table td:nth-child(2) { color: var(--muted); }
+  .acts { margin: 18px 0 12px; }
+  .acts-h { font-family: var(--display); font-size: 16px; font-weight: 700; margin: 0 0 10px; }
+  .acts ol { list-style: none; counter-reset: act; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; margin: 0; padding: 0; }
+  .acts li { counter-increment: act; position: relative; margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 16px; line-height: 1.4; }
+  .acts li b { display: block; font-family: var(--display); font-size: 15px; margin-bottom: 4px; }
+  .acts li b::before { content: counter(act) ". "; }
+  .acts li small { display: block; margin-top: 6px; font-family: var(--display); font-size: 13px; color: var(--muted); }
+  .acts li.key { border: 2px solid var(--teal); background: var(--teal-soft); }
+  .acts li:not(:nth-child(3n))::after { content: "\2192"; position: absolute; right: -19px; top: 50%; transform: translateY(-50%); color: var(--muted); font-family: var(--display); font-size: 15px; }
+  .ov-links { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; margin-top: 10px; font-size: 15px; color: var(--muted); }
+  .ov-links a { font-family: var(--display); font-size: 14px; font-weight: 600; text-decoration: none; }
+  .ov-links a:hover { text-decoration: underline; }
+  .ov-links a:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 3px; }
+  @media (max-width: 720px) {
+    .acts ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .acts li::after { display: none; }
+  }
+  @media (max-width: 600px) {
+    .ov-table thead { display: none; }
+    .ov-table, .ov-table tbody, .ov-table tr, .ov-table td, .ov-table th { display: block; }
+    .ov-table tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .ov-table .tg { padding: 0; border: 0; }
+    .ov-table td { border: 0; padding: 1px 0; }
+    .ov-table td:first-child { white-space: normal; }
+  }
+  @media (max-width: 440px) { .acts ol { grid-template-columns: 1fr; } }
+
   footer { margin-top: 48px; border-top: 1px solid var(--line); }
   footer .wrap { padding-top: 22px; padding-bottom: 36px; font-size: 15px; color: var(--muted); }
   footer p { margin: 0 0 6px; }
-  @media (max-width: 420px) { .brand { font-size: 12px; letter-spacing: .1em; } .back { font-size: 13px; } }
+  @media (max-width: 420px) { .brand { font-size: 12px; letter-spacing: .1em; } .back { font-size: 13px; } .tools .wrap { gap: 4px; } .tools a { padding: 6px 8px; } }
 </style>
 </head>
 <body>
@@ -79,16 +119,68 @@
 </div></div>
 
 <header class="hero"><div class="wrap">
-  <p class="eyebrow">Old and New Testament</p>
+  <p class="eyebrow">Overview and charts</p>
   <h1>Bible Charts</h1>
-  <p class="lede">Two one-page overviews of the whole Bible. Each shows every book with its key verse and theme, grouped by kind of book and set on a timeline. Use PDF to print a chart or save it.</p>
+  <p class="lede">A short overview of the whole Bible, followed by two one-page charts. Each chart shows every book with its key verse and theme, grouped by kind of book and set on a timeline. Use PDF to print or save the overview or a chart.</p>
 </div></header>
 
 <div class="tools"><div class="wrap">
-  <a href="#ot">Old Testament</a><a href="#nt">New Testament</a>
+  <a href="#overview">Overview</a><a href="#ot">Old Testament</a><a href="#nt">New Testament</a>
 </div></div>
 
 <main><div class="wrap">
+  <section class="testament" id="overview">
+    <h2>Overview of the Bible</h2>
+    <p>What the Bible is, how it is arranged, the story it tells, and how to read it</p>
+    <article class="ov" aria-labelledby="ov-h">
+      <h3 id="ov-h">What the Bible is</h3>
+      <p>The Bible is one book made of 66 books: 39 in the Old Testament and 27 in the New Testament. It was written over about 1,500 years by some 40 writers, in Hebrew, Aramaic and Greek. They include kings and shepherds, prophets and priests, a tax collector, a doctor and several fishermen.</p>
+      <p>For all that variety, the Bible tells one story. God makes a good world, people turn away from him, and God sets out to bring them back. That story reaches its center in Jesus Christ. After his resurrection, Jesus read the Old Testament this way himself: “Beginning from Moses and from all the prophets, he explained to them in all the Scriptures the things concerning himself” (Luke 24:27).</p>
+      <p>The Bible also says what it is for: “Every Scripture is God-breathed and profitable for teaching, for reproof, for correction, and for instruction in righteousness, that each person who belongs to God may be complete, thoroughly equipped for every good work” (2 Timothy 3:16–17).</p>
+
+      <h3>How the Bible is arranged</h3>
+      <p>The books are grouped by kind of writing, not by the order in which they were written. The Old Testament tells of God and the people of Israel before Christ. The New Testament tells of Jesus and the first churches.</p>
+      <table class="ov-table"><thead><tr><th scope="col">Group</th><th scope="col">Books</th><th scope="col">What they hold</th></tr></thead><tbody><tr class="tg"><th colspan="3" scope="rowgroup">Old Testament</th></tr><tr><td>The Law</td><td>5: Genesis to Deuteronomy</td><td>Creation, the first families, Israel’s rescue from Egypt, and God’s covenant and law</td></tr><tr><td>History</td><td>12: Joshua to Esther</td><td>Israel in the promised land: judges, kings, a divided kingdom, exile and return</td></tr><tr><td>Poetry and Wisdom</td><td>5: Job to Song of Solomon</td><td>Prayer, praise, lament, love and wisdom for daily life</td></tr><tr><td>Major Prophets</td><td>5: Isaiah to Daniel</td><td>Longer books of warning, comfort and hope in a coming King</td></tr><tr><td>Minor Prophets</td><td>12: Hosea to Malachi</td><td>Shorter books with the same call to return to God</td></tr><tr class="tg"><th colspan="3" scope="rowgroup">New Testament</th></tr><tr><td>The Gospels</td><td>4: Matthew to John</td><td>The life, teaching, death and resurrection of Jesus</td></tr><tr><td>History</td><td>1: Acts</td><td>The Holy Spirit comes and the church spreads from Jerusalem to Rome</td></tr><tr><td>Paul’s Letters</td><td>13: Romans to Philemon</td><td>Letters to churches and leaders on faith in Christ and life together</td></tr><tr><td>General Letters</td><td>8: Hebrews to Jude</td><td>Letters from other leaders urging believers to hold firm</td></tr><tr><td>Prophecy</td><td>1: Revelation</td><td>Christ’s final victory and a new heaven and new earth</td></tr></tbody></table>
+      <p class="note">“Minor” prophets are shorter books, not less important ones.</p>
+
+      <h3>The big story in six acts</h3>
+      <p>The Bible’s story runs from a good creation, through loss, to a new creation, with Jesus Christ at its center. It opens with “In the beginning, God created the heavens and the earth” (Genesis 1:1) and closes with God saying, “Behold, I am making all things new” (Revelation 21:5).</p>
+      <div class="acts" role="group" aria-labelledby="acts-h">
+        <p class="acts-h" id="acts-h">One story in six acts, centered on Jesus Christ</p>
+        <ol>
+          <li><b>Creation</b>God makes a good world and people in his image.<small>Genesis 1–2</small></li>
+          <li><b>The Fall</b>People turn from God, and sin and death enter in.<small>Genesis 3–11</small></li>
+          <li><b>Israel</b>God calls Abraham and forms Israel to bless the world.<small>Genesis 12 to Malachi</small></li>
+          <li class="key"><b>Jesus Christ</b>God’s Son lives, dies and rises again to save.<small>Matthew to John</small></li>
+          <li><b>The Church</b>The Spirit sends the good news out to every nation.<small>Acts to Jude</small></li>
+          <li><b>New Creation</b>Christ returns and makes all things new.<small>Revelation</small></li>
+        </ol>
+      </div>
+      <p>The Old Testament carries the first three acts and the New Testament the last three.</p>
+
+      <h3>Threads that run through the whole Bible</h3>
+      <p>Five threads tie the 66 books together. Following any one of them from Genesis to Revelation shows the unity of the whole.</p>
+      <ul>
+        <li><b>God’s promise.</b> God promises Abraham, “All the families of the earth will be blessed through you” (Genesis 12:3). The rest of the Bible tracks how God keeps that promise, through Israel and then through Christ to every nation.</li>
+        <li><b>The coming King.</b> From the first hint in Genesis 3:15, through David’s line and the prophets, the Old Testament looks ahead to a Savior. Jesus said of the Scriptures, “these are they which testify about me” (John 5:39).</li>
+        <li><b>Sin and sacrifice.</b> The Passover lamb and the temple offerings show that sin is costly and must be dealt with. The New Testament presents Jesus’ death as the sacrifice that these pointed to.</li>
+        <li><b>God with his people.</b> God walks with people in the garden, dwells in the tabernacle and temple, comes in person in Jesus, and lives in believers by the Holy Spirit. Revelation ends with God dwelling with his people for good.</li>
+        <li><b>God’s love and faithfulness.</b> Through every failure in the story, God keeps his word: “For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life” (John 3:16).</li>
+      </ul>
+
+      <h3>How to read it</h3>
+      <p>Read the Bible to meet God, not only to learn about him. Each passage can be read in three steps:</p>
+      <ol>
+        <li><b>HEAD:</b> Understand what the passage says, its themes and what it meant to its first readers.</li>
+        <li><b>HEART:</b> Notice your feelings and attitudes before God, and what the passage shows about who he is.</li>
+        <li><b>ACTION:</b> Decide what you will do in response. “But be doers of the word, and not only hearers, deluding your own selves” (James 1:22).</li>
+      </ol>
+      <p>A good place to begin is one of the Gospels, such as Mark, followed by Genesis, the Psalms and Acts. Read a little each day, and let each part be read in light of the whole. “Your word is a lamp to my feet, and a light for my path” (Psalm 119:105). Reading large portions can also help you get a better grasp of the themes running through a book of the Bible.</p>
+      <p class="note"><i>Scripture quotations are from the World English Bible (public domain).<br>December 2026. Generated by artificial intelligence.</i></p>
+    </article>
+    <p class="ov-links"><span>Print it, save it or pass it on:</span><a href="overview-of-the-bible.pdf" target="_blank" rel="noopener">PDF</a></p>
+  </section>
+
   <section class="testament" id="ot">
     <h2>Old Testament</h2>
     <p>39 books, from Genesis to Malachi</p>
