@@ -41,6 +41,7 @@
     ".ts-sum h3{font-family:var(--display,sans-serif);font-size:20px;margin:0}",
     ".ts-sum span{color:var(--muted,#5a646a);font-size:15px;font-family:var(--display,sans-serif)}",
     ".ts-rel{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px;color:var(--muted,#5a646a)}",
+    ".ts-switch{display:inline-flex;margin:0 0 0 4px;vertical-align:middle}",
     ".ts-rel button{font:inherit;font-size:14px;border:1px solid var(--line,#d9dfdd);border-radius:999px;background:var(--panel,#edf1ef);color:var(--ink,#15191c);padding:4px 11px;cursor:pointer}",
     ".ts-hl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px;padding:10px 12px;background:var(--panel,#edf1ef);border-radius:10px;font-size:15px;font-family:var(--display,sans-serif)}",
     ".ts-hl b{font-weight:600;margin-right:4px}",
@@ -75,24 +76,24 @@
   host.innerHTML =
     '<section class="ts" id="topic-search-panel" aria-labelledby="ts-h">' +
     '<h2 id="ts-h">Search the Bible</h2>' +
-    '<p class="ts-intro">Search by <b>topic</b>, such as forgiveness, prayer, fear or hope; by <b>words</b>, such as living water; ' +
-    'or by <b>verse or passage</b>, such as Mark 3:3-6, John 3:16 or Psalm 23. ' +
+    '<p class="ts-intro">Search by <b>verse or passage</b>, such as Mark 3:3-6, John 3:16 or Psalm 23; by <b>words</b>, such as living water; ' +
+    'or by <b>topic</b>, such as forgiveness, prayer, fear or hope. ' +
     'Results show up to 40 passages a page. Tap any verse to highlight it.</p>' +
     '<form class="ts-form" role="search" novalidate>' +
     '<div class="ts-field"><input type="search" id="ts-q" role="combobox" aria-expanded="false" autocomplete="off" spellcheck="false" ' +
-    'aria-label="Topic, words, or verse to search for" aria-autocomplete="list" aria-controls="ts-sugg" placeholder="Search a topic, e.g. forgiveness">' +
+    'aria-label="Verse, words, or topic to search for" aria-autocomplete="list" aria-controls="ts-sugg" placeholder="Look up a passage, e.g. Mark 3:3-6">' +
     '<ul class="ts-sugg" id="ts-sugg" role="listbox" hidden></ul></div>' +
     '<div class="ts-mode" role="group" aria-label="Search by">' +
-    '<button type="button" data-mode="topic" aria-pressed="true">Topics</button>' +
+    '<button type="button" data-mode="verses" aria-pressed="true">Verses</button>' +
     '<button type="button" data-mode="words" aria-pressed="false">Words</button>' +
-    '<button type="button" data-mode="verses" aria-pressed="false">Verses</button></div>' +
+    '<button type="button" data-mode="topic" aria-pressed="false">Topics</button></div>' +
     '<button type="submit" class="ts-go">Search</button></form>' +
     '<div class="ts-out" id="ts-out" aria-live="polite"></div></section>';
 
   var form = host.querySelector("form"), input = host.querySelector("#ts-q"),
       sugg = host.querySelector("#ts-sugg"), out = host.querySelector("#ts-out"),
       modeBtns = host.querySelectorAll(".ts-mode button");
-  var mode = "topic", color = "g";
+  var mode = "verses", color = "g";
 
   // ---------- data ----------
   var BOOKS = null, TOPICS = null, BYNAME = null, NAMES = null;
@@ -492,7 +493,8 @@
         if (r && r.noBook && !/\d/.test(q)) r = null;      // a plain word such as forgiveness, not a book name
         if (r && (mode === "verses" || !r.noBook)) { runRef(q, r); if (fromChip) top(); return; }
         if (mode === "verses") {
-          runRef(q, { codes: [], errors: ["\u201c" + esc(q) + "\u201d is not a verse or passage. Type one such as Mark 3:3-6 or Psalm 23, or switch to Topics or Words."] });
+          runRef(q, { codes: [], errors: ["\u201c" + esc(q) + "\u201d is not a verse or passage. Type one such as Mark 3:3-6 or Psalm 23, or search for it another way: " +
+            '<span class="ts-rel ts-switch"><button type="button" data-switch="words">Words</button><button type="button" data-switch="topic">Topics</button></span>'] });
           return;
         }
       }
@@ -558,6 +560,7 @@
       if (mode !== "topic") { mode = "topic"; modeBtns.forEach(function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-mode") === "topic" ? "true" : "false"); }); }
       search(input.value, true); return;
     }
+    if ((b = t.closest("[data-switch]"))) { host.querySelector('.ts-mode [data-mode="' + b.getAttribute("data-switch") + '"]').click(); return; }
     if ((b = t.closest("[data-page]")) && !b.disabled) { cur.page = +b.getAttribute("data-page"); render(); top(); return; }
     if ((b = t.closest("[data-color]"))) {
       color = b.getAttribute("data-color");
