@@ -57,7 +57,8 @@
     ".ts-v sup{font-family:var(--display,sans-serif);font-size:11px;font-weight:700;color:var(--muted,#5a646a);margin-right:3px}",
     ".ts-v.hl-g{background:#cdeec4;color:#15191c}",
     ".ts-v.hl-b{background:#cfe4f8;color:#15191c}",
-    ".ts-v.hl-g sup,.ts-v.hl-b sup{color:#3c464b}",
+    ".ts-v.hl-p{background:#f9d5e5;color:#15191c}",
+    ".ts-v.hl-g sup,.ts-v.hl-b sup,.ts-v.hl-p sup{color:#3c464b}",
     ".ts-more{display:block;margin-top:4px;font-size:15px;font-family:var(--display,sans-serif);color:var(--muted,#5a646a)}",
     ".ts-more a{color:var(--teal,#0f6b70)}",
     ".ts mark{background:none;color:inherit;font-weight:700}",
@@ -419,6 +420,7 @@
     h += '<div class="ts-hl" role="group" aria-label="Highlight colour"><b>Tap a verse to highlight it:</b>' +
       '<button type="button" class="ts-btn" data-color="g" aria-pressed="' + (color === "g") + '"><span class="ts-dot" style="background:#cdeec4"></span>Green</button>' +
       '<button type="button" class="ts-btn" data-color="b" aria-pressed="' + (color === "b") + '"><span class="ts-dot" style="background:#cfe4f8"></span>Blue</button>' +
+      '<button type="button" class="ts-btn" data-color="p" aria-pressed="' + (color === "p") + '"><span class="ts-dot" style="background:#f9d5e5"></span>Pink</button>' +
       '<button type="button" class="ts-btn" data-act="clear">Clear highlights on this page</button></div>';
     var lastG = -1;
     items.forEach(function (it) {
