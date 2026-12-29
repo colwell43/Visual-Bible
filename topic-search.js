@@ -1,4 +1,4 @@
-/* Visual Bible Project: search the Bible by topic, by words, or by verse or passage (such as Mark 3:3-6).
+/* Visual Bible Project: one search box for a verse or passage (such as Mark 3:3-6), words, or a topic.
    Loaded by the Visual Bible page; draws itself into <div id="topic-search">.
    Topics: Nave's Topical Bible (public domain), from Bible Data by Brady Stephenson (CC BY 4.0).
    Scripture: World English Bible (public domain). */
@@ -26,10 +26,10 @@
     ".ts-sugg button{display:block;width:100%;text-align:left;font:inherit;font-size:16px;padding:7px 10px;border:0;border-radius:6px;background:none;color:var(--ink,#15191c);cursor:pointer}",
     ".ts-sugg button:hover,.ts-sugg button.on{background:var(--teal-soft,#e3efee)}",
     ".ts-sugg small{color:var(--muted,#5a646a);margin-left:6px}",
-    ".ts-mode{display:inline-flex;border:1px solid var(--line,#d9dfdd);border-radius:999px;overflow:hidden}",
-    ".ts-mode button,.ts-go,.ts-btn{font-family:var(--display,sans-serif);font-size:14px;font-weight:600;cursor:pointer}",
-    ".ts-mode button{border:0;background:var(--surface,#fff);color:var(--muted,#5a646a);padding:10px 14px}",
-    ".ts-mode button[aria-pressed=true]{background:var(--teal,#0f6b70);color:#fff}",
+    ".ts-go,.ts-btn{font-family:var(--display,sans-serif);font-size:14px;font-weight:600;cursor:pointer}",
+    ".ts-alt{margin:8px 0 0;font-size:16px;color:var(--muted,#5a646a)}",
+    ".ts-alt button{font-family:var(--display,sans-serif);font-size:14px;font-weight:600;border:1px solid var(--teal,#0f6b70);border-radius:999px;background:var(--surface,#fff);color:var(--teal,#0f6b70);padding:5px 12px;margin-left:4px;cursor:pointer}",
+    ".ts-alt button:hover{background:var(--teal,#0f6b70);color:#fff}",
     ".ts-go{border:0;border-radius:999px;background:var(--teal,#0f6b70);color:#fff;padding:11px 20px}",
     ".ts-btn{border:1px solid var(--line,#d9dfdd);border-radius:999px;background:var(--surface,#fff);color:var(--ink,#15191c);padding:7px 13px}",
     ".ts-btn[aria-pressed=true]{border-color:var(--teal,#0f6b70);box-shadow:inset 0 0 0 1px var(--teal,#0f6b70)}",
@@ -41,7 +41,6 @@
     ".ts-sum h3{font-family:var(--display,sans-serif);font-size:20px;margin:0}",
     ".ts-sum span{color:var(--muted,#5a646a);font-size:15px;font-family:var(--display,sans-serif)}",
     ".ts-rel{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px;color:var(--muted,#5a646a)}",
-    ".ts-switch{display:inline-flex;margin:0 0 0 4px;vertical-align:middle}",
     ".ts-rel button{font:inherit;font-size:14px;border:1px solid var(--line,#d9dfdd);border-radius:999px;background:var(--panel,#edf1ef);color:var(--ink,#15191c);padding:4px 11px;cursor:pointer}",
     ".ts-hl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px;padding:10px 12px;background:var(--panel,#edf1ef);border-radius:10px;font-size:15px;font-family:var(--display,sans-serif)}",
     ".ts-hl b{font-weight:600;margin-right:4px}",
@@ -77,24 +76,19 @@
   host.innerHTML =
     '<section class="ts" id="topic-search-panel" aria-labelledby="ts-h">' +
     '<h2 id="ts-h">Search the Bible</h2>' +
-    '<p class="ts-intro">Search by <b>verse or passage</b>, such as Mark 3:3-6, John 3:16 or Psalm 23; by <b>words</b>, such as living water; ' +
-    'or by <b>topic</b>, such as forgiveness, prayer, fear or hope. ' +
+    '<p class="ts-intro">Type a <b>verse or passage</b>, such as Mark 3:3-6, John 3:16 or Psalm 23; <b>words</b>, such as living water; ' +
+    'or a <b>topic</b>, such as forgiveness, prayer, fear or hope. The search works out which you mean. ' +
     'Results show up to 40 passages a page. Tap any verse to highlight it.</p>' +
     '<form class="ts-form" role="search" novalidate>' +
     '<div class="ts-field"><input type="search" id="ts-q" role="combobox" aria-expanded="false" autocomplete="off" spellcheck="false" ' +
-    'aria-label="Verse, words, or topic to search for" aria-autocomplete="list" aria-controls="ts-sugg" placeholder="Look up a passage, e.g. Mark 3:3-6">' +
+    'aria-label="Search for a verse or passage, words, or a topic" aria-autocomplete="list" aria-controls="ts-sugg" placeholder="Mark 3:3-6, living water, or forgiveness">' +
     '<ul class="ts-sugg" id="ts-sugg" role="listbox" hidden></ul></div>' +
-    '<div class="ts-mode" role="group" aria-label="Search by">' +
-    '<button type="button" data-mode="verses" aria-pressed="true">Verses</button>' +
-    '<button type="button" data-mode="words" aria-pressed="false">Words</button>' +
-    '<button type="button" data-mode="topic" aria-pressed="false">Topics</button></div>' +
     '<button type="submit" class="ts-go">Search</button></form>' +
     '<div class="ts-out" id="ts-out" aria-live="polite"></div></section>';
 
   var form = host.querySelector("form"), input = host.querySelector("#ts-q"),
-      sugg = host.querySelector("#ts-sugg"), out = host.querySelector("#ts-out"),
-      modeBtns = host.querySelectorAll(".ts-mode button");
-  var mode = "verses", color = "g";
+      sugg = host.querySelector("#ts-sugg"), out = host.querySelector("#ts-out");
+  var color = "g";
 
   // ---------- data ----------
   var BOOKS = null, TOPICS = null, BYNAME = null, NAMES = null;
@@ -229,6 +223,14 @@
     if (best && best.s === 3) return best.t.i;
     if (BYNAME[k + "s"] != null) return BYNAME[k + "s"];
     return best ? best.t.i : null;
+  }
+  // A typed search shows a topic only when the words name it (forgiveness, prayers, worry); otherwise it searches the words.
+  function namedTopic(q) {
+    var k = q.toLowerCase().trim();
+    if (SYN[k] && BYNAME[SYN[k].toLowerCase()] != null) return BYNAME[SYN[k].toLowerCase()];
+    var tries = [k, k.replace(/ies$/, "y"), k.replace(/es$/, ""), k.replace(/s$/, ""), k + "s"];
+    for (var i = 0; i < tries.length; i++) if (BYNAME[tries[i]] != null) return BYNAME[tries[i]];
+    return null;
   }
   function related(q, idx) {
     var w = words(q), seen = {}, list = [];
@@ -383,7 +385,7 @@
     setMark(null);
     var labels = r.codes.map(function (c) { return refLabel(parse(c)); });
     var note = r.errors.join(" ");
-    if (!r.codes.length && !note) note = "Type a verse or passage such as Mark 3:3-6, or switch to Topics or Words.";
+    if (!r.codes.length && !note) note = "Type a verse or passage such as Mark 3:3-6.";
     cur = { kind: "ref", title: labels.length ? labels.join("; ") : q, groups: null,
       flat: r.codes.map(function (c) { return { g: 0, code: c }; }), related: [], note: note, page: 1 };
     render();
@@ -411,6 +413,7 @@
       (pages > 1 ? " \u00b7 page " + cur.page + " of " + pages + " \u00b7 showing " + (start + 1) + "\u2013" + (start + items.length) : "") +
       '</span><button type="button" class="ts-btn" data-act="close">Close results</button></div>';
     if (cur.note) h += '<p class="ts-msg">' + cur.note + "</p>";
+    if (cur.alt) h += '<p class="ts-alt">' + cur.alt.text + ' <button type="button" data-alt="' + cur.alt.kind + '">' + cur.alt.label + "</button></p>";
     if (cur.related && cur.related.length) {
       h += '<div class="ts-rel"><span>Related topics:</span>' + cur.related.map(function (r) {
         return '<button type="button" data-topic="' + esc(r) + '">' + esc(r) + "</button>";
@@ -452,58 +455,59 @@
   }
   function top() { var s = host.querySelector(".ts-sum") || host; if (s.scrollIntoView) s.scrollIntoView({ behavior: "smooth", block: "start" }); }
 
-  function runTopic(q, fromChip) {
-    var idx = findTopic(q);
-    if (idx == null) {
-      return runWords(q, "No topic is named \u201c" + esc(q) + "\u201d, so these are verses that use the word" + (q.indexOf(" ") > 0 ? "s" : "") + ".");
+  function topicOf(idx) {            // follows a "see" entry to a topic that lists passages; null when there is none
+    var t = TOPICS[idx];
+    if (t[1].length) return { idx: idx, note: "" };
+    for (var s = 0; s < t[2].length; s++) {
+      var j = BYNAME[t[2][s].toLowerCase()];
+      if (j != null && TOPICS[j][1].length) return { idx: j, note: "\u201c" + esc(t[0]) + "\u201d is listed under \u201c" + esc(TOPICS[j][0]) + ".\u201d" };
     }
-    var t = TOPICS[idx], note = "", shown = t;
-    if (!t[1].length && t[2].length) {          // a "see" entry: follow it to the first listed topic that has passages
-      for (var s = 0; s < t[2].length; s++) {
-        var j = BYNAME[t[2][s].toLowerCase()];
-        if (j != null && TOPICS[j][1].length) { note = "\u201c" + esc(t[0]) + "\u201d is listed under \u201c" + esc(TOPICS[j][0]) + ".\u201d"; shown = TOPICS[j]; idx = j; break; }
-      }
-    }
-    if (shown === t && SYN[q.toLowerCase().trim()] && t[0].toLowerCase() !== q.toLowerCase().trim()) note = "Showing the topic \u201c" + esc(t[0]) + ".\u201d";
-    if (!shown[1].length) return runWords(q, "There are no passages listed for that topic, so these are verses that use the word" + (q.indexOf(" ") > 0 ? "s" : "") + ".");
+    return null;
+  }
+  function several(q) { return q.trim().indexOf(" ") > 0; }
+  function runTopic(q, idx) {
+    var f = topicOf(idx);
+    if (!f) return runWords(q);
+    var shown = TOPICS[f.idx], note = f.note;
+    if (!note && SYN[q.toLowerCase().trim()] && shown[0].toLowerCase() !== q.toLowerCase().trim()) note = "Showing the topic \u201c" + esc(shown[0]) + ".\u201d";
     setMark(null);
-    cur = { kind: "topic", title: shown[0], groups: shown[1], flat: flatten(shown[1]), related: related(q, idx), note: note, page: 1 };
+    var n = wordSearch(q).list.length;
+    cur = { kind: "topic", q: q, topicIdx: idx, title: shown[0], groups: shown[1], flat: flatten(shown[1]), related: related(q, f.idx), note: note, page: 1,
+      alt: n ? { kind: "words", text: "Also:", label: n + (n === 1 ? " verse uses " : " verses use ") + (several(q) ? "the words" : "the word") + " \u201c" + esc(q.replace(/"/g, "")) + "\u201d" } : null };
     render();
   }
-  function runWords(q, note) {
-    var r = wordSearch(q);
+  function runWords(q, topicIdx) {
+    var r = wordSearch(q), note = "";
     setMark(r.terms, r.phrases);
-    if (!r.list.length) note = note ? "No topic is named \u201c" + esc(q) + "\u201d, and no verses use " + (q.indexOf(" ") > 0 ? "those words" : "that word") + ". Try another topic."
-      : "No verses use those words. Try fewer words, or search Topics.";
-    cur = { kind: "words", title: "\u201c" + q.replace(/"/g, "") + "\u201d", groups: null, flat: r.list.map(function (c) { return { g: 0, code: c }; }),
-      related: [], note: note || "", page: 1 };
+    if (!r.list.length) note = "No verses use " + (several(q) ? "those words" : "that word") + ". Check the spelling, try fewer words, or try a topic such as forgiveness.";
+    var back = topicIdx != null ? topicOf(topicIdx) : null;
+    cur = { kind: "words", q: q, topicIdx: topicIdx, title: "\u201c" + q.replace(/"/g, "") + "\u201d", groups: null,
+      flat: r.list.map(function (c) { return { g: 0, code: c }; }),
+      related: back || !TOPICS ? [] : related(q, null), note: note, page: 1,
+      alt: back ? { kind: "topic", text: "Back to", label: "the topic \u201c" + esc(TOPICS[back.idx][0]) + "\u201d" } : null };
     render();
   }
   var lastQ = "";
-  function search(q, fromChip) {
+  // One box: a verse or passage shows the passage; a topic's name shows the topic (with the verses that use the word one tap away);
+  // anything else shows the verses that use the words. asTopic: a topic chosen from a list or a button.
+  function search(q, asTopic) {
     q = (q || "").trim();
     clearTimeout(timer); lastQ = q;
     hideSugg();
     if (!q) { input.focus(); return; }
     msg("Searching\u2026 The first search loads the Bible text, which can take a few seconds.");
-    var asRef = mode === "verses" || looksLikeRef(q);
-    var need = mode === "topic" && !asRef ? Promise.all([loadWeb(), loadTopics()]) : loadWeb();
-    need.then(function () {
-      if (asRef) {
+    loadWeb().then(function () {
+      if (!asTopic && looksLikeRef(q)) {
         var r = parseRefs(q);
-        // In Topics or Words, something that only looks like a reference (an unknown book name) is searched as usual.
-        if (r && r.noBook && !/\d/.test(q)) r = null;      // a plain word such as forgiveness, not a book name
-        if (r && (mode === "verses" || !r.noBook)) { runRef(q, r); if (fromChip) top(); return; }
-        if (mode === "verses") {
-          runRef(q, { codes: [], errors: ["\u201c" + esc(q) + "\u201d is not a verse or passage. Type one such as Mark 3:3-6 or Psalm 23, or search for it another way: " +
-            '<span class="ts-rel ts-switch"><button type="button" data-switch="words">Words</button><button type="button" data-switch="topic">Topics</button></span>'] });
-          return;
-        }
+        // An unknown book name is searched as words, unless it is written like a verse (Johnn 3:16).
+        if (r && r.noBook && !/\d\s*[:.]\s*\d/.test(q)) r = null;
+        if (r) { runRef(q, r); return; }
       }
-      if (mode === "topic") return loadTopics().then(function () { runTopic(q, fromChip); if (fromChip) top(); });
-      runWords(q);
-      if (fromChip) top();
-    }).then(null, function () {
+      return loadTopics().then(function () {
+        var idx = asTopic ? findTopic(q) : (/"/.test(q) ? null : namedTopic(q));
+        if (idx != null) runTopic(q, idx); else runWords(q);
+      }, function () { topicsP = null; runWords(q); });
+    }).then(function () { if (asTopic) top(); }, function () {
       msg("The search could not load. Please check your internet connection and try again.");
       webP = topicsP = null;
     });
@@ -513,7 +517,7 @@
   var sel = -1;
   function hideSugg() { sugg.hidden = true; sugg.innerHTML = ""; sel = -1; input.setAttribute("aria-expanded", "false"); }
   function showSugg() {
-    if (mode !== "topic" || !NAMES || document.activeElement !== input || input.value.trim() === lastQ || looksLikeRef(input.value)) { hideSugg(); return; }
+    if (!NAMES || document.activeElement !== input || input.value.trim() === lastQ || looksLikeRef(input.value)) { hideSugg(); return; }
     var list = suggestions(input.value);
     if (!list.length) { hideSugg(); return; }
     sugg.innerHTML = list.map(function (t, i) {
@@ -522,10 +526,10 @@
     }).join("");
     sugg.hidden = false; sel = -1; input.setAttribute("aria-expanded", "true");
   }
-  input.addEventListener("focus", function () { if (mode === "topic") loadTopics().then(showSugg, function () {}); });
+  input.addEventListener("focus", function () { loadTopics().then(showSugg, function () { topicsP = null; }); });
   input.addEventListener("input", function () {
     clearTimeout(timer);
-    timer = setTimeout(function () { if (mode === "topic") loadTopics().then(showSugg, function () {}); }, 120);
+    timer = setTimeout(function () { loadTopics().then(showSugg, function () { topicsP = null; }); }, 120);
   });
   input.addEventListener("keydown", function (e) {
     var opts = sugg.querySelectorAll("button");
@@ -536,22 +540,13 @@
       opts.forEach(function (o, i) { o.classList.toggle("on", i === sel); });
       input.setAttribute("aria-activedescendant", "ts-o" + sel);
     } else if (e.key === "Enter" && sel >= 0) {
-      e.preventDefault(); input.value = opts[sel].getAttribute("data-topic"); search(input.value);
+      e.preventDefault(); input.value = opts[sel].getAttribute("data-topic"); search(input.value, true);
     } else if (e.key === "Escape") hideSugg();
   });
   document.addEventListener("click", function (e) { if (!host.querySelector(".ts-field").contains(e.target)) hideSugg(); });
 
   // ---------- events ----------
   form.addEventListener("submit", function (e) { e.preventDefault(); search(input.value); });
-  modeBtns.forEach(function (b) {
-    b.addEventListener("click", function () {
-      mode = b.getAttribute("data-mode");
-      modeBtns.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-      input.placeholder = mode === "topic" ? "Search a topic, e.g. forgiveness" : mode === "words" ? "Search words, e.g. living water" : "Look up a passage, e.g. Mark 3:3-6";
-      hideSugg();
-      if (input.value.trim()) search(input.value);
-    });
-  });
   host.addEventListener("click", function (e) {
     var t = e.target.closest ? e.target : null;
     if (!t) return;
@@ -559,10 +554,12 @@
     if ((b = t.closest("[data-topic]"))) {
       e.preventDefault();
       input.value = b.getAttribute("data-topic");
-      if (mode !== "topic") { mode = "topic"; modeBtns.forEach(function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-mode") === "topic" ? "true" : "false"); }); }
       search(input.value, true); return;
     }
-    if ((b = t.closest("[data-switch]"))) { host.querySelector('.ts-mode [data-mode="' + b.getAttribute("data-switch") + '"]').click(); return; }
+    if ((b = t.closest("[data-alt]")) && cur) {
+      if (b.getAttribute("data-alt") === "words") runWords(cur.q, cur.topicIdx); else runTopic(cur.q, cur.topicIdx);
+      top(); return;
+    }
     if ((b = t.closest("[data-page]")) && !b.disabled) { cur.page = +b.getAttribute("data-page"); render(); top(); return; }
     if ((b = t.closest("[data-color]"))) {
       color = b.getAttribute("data-color");
