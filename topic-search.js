@@ -261,6 +261,7 @@
   }
 
   // ---------- word search ----------
+  function termRe(t) { return t === "lord" ? "(?:lord|yahweh)" : t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
   function stem(w) {
     var s = w.replace(/(fulness|ness|ings|ing|edly|ed|ies|es|s|ly)$/, function (m) { return m === "ies" ? "y" : ""; });
     if (s.length < 3) s = w;
@@ -276,19 +277,22 @@
     if (!terms.length) terms = all;
     terms = terms.map(stem);
     if (!terms.length && !phrases.length) return { list: [], terms: [] };
-    var res = [], tests = terms.map(function (t) { return new RegExp("(^|[^a-z])" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"); });
+    // The World English Bible prints "Yahweh" where many Bibles print "the LORD", so "Lord" finds both.
+    var lord = terms.indexOf("lord") >= 0 || phrases.some(function (x) { return /\blord\b/.test(x); });
+    var res = [], tests = terms.map(function (t) { return new RegExp("(^|[^a-z])" + termRe(t), "i"); });
+    var alts = phrases.map(function (x) { return /\blord\b/.test(x) ? [x, x.replace(/\b(?:the )?lord\b/g, "yahweh")] : [x]; });   // "the LORD" is just "Yahweh"
     BOOKS.forEach(function (bk, bi) {
       bk.c.forEach(function (ch, ci) {
         ch.forEach(function (t, vi) {
           if (t == null) return;
           var low = t.toLowerCase().replace(/\n/g, " ");
           for (var i = 0; i < tests.length; i++) if (!tests[i].test(low)) return;
-          for (var j = 0; j < phrases.length; j++) if (low.indexOf(phrases[j]) < 0) return;
+          for (var j = 0; j < alts.length; j++) if (!alts[j].some(function (x) { return low.indexOf(x) >= 0; })) return;
           res.push((bi + 1) + "." + (ci + 1) + "." + (vi + 1));
         });
       });
     });
-    return { list: res, terms: terms, phrases: phrases };
+    return { list: res, terms: terms, phrases: phrases, lord: lord };
   }
 
   // ---------- verse and passage look-up (e.g. Mark 3:3-6; Ps 23; 1 Cor 13:4-7; Gen 1:1-2:3; Rom 8:28, 38-39) ----------
@@ -394,8 +398,8 @@
   // ---------- state + render ----------
   var cur = null, timer = null;   // { kind, title, groups:[[label,[codes]]], flat:[{g,code}], related:[], note, page }
   function setMark(terms, phrases) {
-    var parts = (terms || []).map(function (t) { return "\\b" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[a-z\u2019']*"; })
-      .concat((phrases || []).map(function (p) { return p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }));
+    var parts = (terms || []).map(function (t) { return "\\b" + termRe(t) + "[a-z\u2019']*"; })
+      .concat((phrases || []).map(function (p) { return p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\b(the )?lord\b/g, function (m, the) { return the ? "(?:the lord|yahweh)" : "(?:lord|yahweh)"; }); }));
     markRe = parts.length ? new RegExp(parts.join("|"), "gi") : null;
   }
   function flatten(groups) {
@@ -480,6 +484,7 @@
     var r = wordSearch(q), note = "";
     setMark(r.terms, r.phrases);
     if (!r.list.length) note = "No verses use " + (several(q) ? "those words" : "that word") + ". Check the spelling, try fewer words, or try a topic such as forgiveness.";
+    else if (r.lord) note = "\u201cLord\u201d also finds \u201cYahweh,\u201d the name the World English Bible uses where many Bibles print \u201cthe LORD.\u201d";
     var back = topicIdx != null ? topicOf(topicIdx) : null;
     cur = { kind: "words", q: q, topicIdx: topicIdx, title: "\u201c" + q.replace(/"/g, "") + "\u201d", groups: null,
       flat: r.list.map(function (c) { return { g: 0, code: c }; }),
